@@ -1,0 +1,272 @@
+substitutions:
+  device_name: "zwave-poe"
+  friendly_name: "Z-Wave PoE"
+  project_version: "1.0.0"
+
+esphome:
+  name: "${device_name}"
+  friendly_name: "${friendly_name}"
+  comment: "Zooz ZAC93 Z-Wave 800 LR controller via Olimex ESP32-POE-ISO"
+  min_version: "2026.7.3"
+  name_add_mac_suffix: false
+
+  project:
+    name: "delphimon.esp32-poe-iso-zac93"
+    version: "${project_version}"
+
+esp32:
+  board: esp32-poe-iso
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # Socket headroom for the API, Z-Wave proxy, web UI, OTA, and mDNS.
+      CONFIG_LWIP_MAX_SOCKETS: "16"
+
+      # Avoid power-management latency on the timing-sensitive UART bridge.
+      CONFIG_PM_ENABLE: "n"
+      CONFIG_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP: "n"
+
+      # Keep the UART interrupt handler available with consistent latency.
+      CONFIG_UART_ISR_IN_IRAM: "y"
+
+# ESP32-WROOM Olimex ESP32-POE-ISO Ethernet pinout.
+# WROVER boards require the clock pin to be changed from GPIO17 to GPIO0.
+ethernet:
+  id: ethernet0
+  type: LAN8720
+  mdc_pin: GPIO23
+  mdio_pin: GPIO18
+  clk:
+    pin: GPIO17
+    mode: CLK_OUT
+  phy_addr: 0
+  power_pin:
+    number: GPIO12
+    ignore_strapping_warning: true
+
+# UART0 remains available for local serial diagnostics. The ZAC93 uses the
+# hardware UART exposed by the Olimex UEXT connector.
+logger:
+  level: INFO
+
+# Losing Home Assistant/API connectivity must not reboot the Z-Wave radio.
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret zwave_poe_api_key
+
+ota:
+  - platform: esphome
+    password: !secret zwave_poe_ota_password
+
+  - platform: web_server
+
+# Local-only management surface. Do not expose this port to the internet.
+web_server:
+  port: 80
+  version: 3
+  local: true
+  compression: gzip
+  auth:
+    username: !secret zwave_poe_web_username
+    password: !secret zwave_poe_web_password
+    type: digest
+
+  sorting_groups:
+    - id: info_group
+      name: "Device Information"
+      sorting_weight: 10
+
+    - id: health_group
+      name: "System Health"
+      sorting_weight: 20
+
+    - id: control_group
+      name: "Device Controls"
+      sorting_weight: 30
+
+# Olimex UEXT to Zooz ZAC93 Hardware 1:
+#   UEXT pin 1  3V3             -> ZAC93 physical pin 1  (3V3)
+#   UEXT pin 2  GND             -> ZAC93 physical pin 6  (GND)
+#   UEXT pin 3  GPIO4 / TX      -> ZAC93 physical pin 8  (RX)
+#   UEXT pin 4  GPIO36 / RX     <- ZAC93 physical pin 10 (TX)
+# Leave ZAC93 physical pin 7 disconnected on Hardware 1.
+uart:
+  id: zac93_uart
+  tx_pin: GPIO4
+  rx_pin: GPIO36
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 1024
+
+zwave_proxy:
+  id: zac93_proxy
+  uart_id: zac93_uart
+
+# Advertise the proxy to compatible Z-Wave JS/Home Assistant discovery.
+mdns:
+  services:
+    - service: "_zwave"
+      protocol: "_esphome"
+      txt:
+        version: 1
+        name: "${friendly_name}"
+        serial_number: !lambda |-
+          return esphome::get_mac_address();
+
+# Recover networking and OTA after repeated failed boots.
+safe_mode:
+  boot_is_good_after: 1min
+  num_attempts: 10
+  reboot_timeout: 15min
+
+debug:
+  update_interval: 60s
+
+binary_sensor:
+  - platform: status
+    name: "API Status"
+    entity_category: diagnostic
+    web_server:
+      sorting_group_id: health_group
+      sorting_weight: 5
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+    update_interval: 60s
+    web_server:
+      sorting_group_id: health_group
+      sorting_weight: 10
+
+  # These remain visible in the local web UI but are disabled in Home
+  # Assistant by default to avoid unnecessary recorder traffic.
+  - platform: debug
+    free:
+      name: "Free Heap"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 20
+
+    min_free:
+      name: "Minimum Free Heap"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 30
+
+    block:
+      name: "Largest Free Heap Block"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 40
+
+    fragmentation:
+      name: "Heap Fragmentation"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 50
+
+    loop_time:
+      name: "Maximum Loop Time"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 60
+
+    cpu_frequency:
+      name: "CPU Frequency"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 70
+
+text_sensor:
+  - platform: template
+    name: "Firmware Version"
+    entity_category: diagnostic
+    icon: mdi:chip
+    update_interval: 24h
+    lambda: |-
+      return { ESPHOME_PROJECT_VERSION };
+    web_server:
+      sorting_group_id: info_group
+      sorting_weight: 10
+
+  - platform: version
+    name: "ESPHome Version"
+    hide_timestamp: true
+    entity_category: diagnostic
+    web_server:
+      sorting_group_id: info_group
+      sorting_weight: 20
+
+  - platform: ethernet_info
+    ip_address:
+      name: "IP Address"
+      entity_category: diagnostic
+      icon: mdi:ip-network-outline
+      web_server:
+        sorting_group_id: info_group
+        sorting_weight: 30
+
+    mac_address:
+      name: "MAC Address"
+      entity_category: diagnostic
+      icon: mdi:network-outline
+      web_server:
+        sorting_group_id: info_group
+        sorting_weight: 40
+
+    dns_address:
+      name: "DNS Server"
+      entity_category: diagnostic
+      icon: mdi:dns
+      web_server:
+        sorting_group_id: info_group
+        sorting_weight: 50
+
+  - platform: debug
+    reset_reason:
+      name: "Last Reset Reason"
+      entity_category: diagnostic
+      web_server:
+        sorting_group_id: health_group
+        sorting_weight: 1
+
+    device:
+      name: "Device Information"
+      entity_category: diagnostic
+      disabled_by_default: true
+      web_server:
+        sorting_group_id: info_group
+        sorting_weight: 60
+
+button:
+  - platform: restart
+    name: "Restart"
+    icon: mdi:restart
+    entity_category: config
+    web_server:
+      sorting_group_id: control_group
+      sorting_weight: 10
+
+  - platform: safe_mode
+    name: "Restart in Safe Mode"
+    icon: mdi:restart-alert
+    entity_category: config
+    web_server:
+      sorting_group_id: control_group
+      sorting_weight: 20

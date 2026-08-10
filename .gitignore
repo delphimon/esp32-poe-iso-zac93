@@ -1,0 +1,17 @@
+# ESPHome local state and credentials
+.esphome/
+secrets.yaml
+
+# PlatformIO/build output
+.pioenvs/
+.piolibdeps/
+.cache/
+build/
+*.bin
+*.elf
+*.map
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
