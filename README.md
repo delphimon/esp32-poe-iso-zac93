@@ -6,7 +6,7 @@ ESP32-POE-ISO and a Zooz ZAC93 800-series/LR GPIO module. ESPHome's native
 API.
 
 > **Project status:** the ESPHome configuration has been validated and compiled
-> with ESPHome 2026.7.3. Physical wiring, first flash, Ethernet, and Z-Wave
+> with ESPHome 2026.7.4. Physical wiring, first flash, Ethernet, and Z-Wave
 > operation must be verified on the target hardware before this project is
 > considered deployed.
 
@@ -68,7 +68,7 @@ sequence and recovery notes.
 
 ## Local validation
 
-With ESPHome 2026.7.3 installed:
+With ESPHome 2026.7.4 installed:
 
 ```sh
 cp secrets.example.yaml secrets.yaml

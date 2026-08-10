@@ -7,7 +7,7 @@ esphome:
   name: "${device_name}"
   friendly_name: "${friendly_name}"
   comment: "Zooz ZAC93 Z-Wave 800 LR controller via Olimex ESP32-POE-ISO"
-  min_version: "2026.7.3"
+  min_version: "2026.7.4"
   name_add_mac_suffix: false
 
   project:
