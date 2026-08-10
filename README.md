@@ -5,10 +5,10 @@ ESP32-POE-ISO and a Zooz ZAC93 800-series/LR GPIO module. ESPHome's native
 `zwave_proxy` carries Z-Wave frames to Z-Wave JS over the encrypted ESPHome
 API.
 
-> **Project status:** the ESPHome configuration has been validated and compiled
-> with ESPHome 2026.7.4. Physical wiring, first flash, Ethernet, and Z-Wave
-> operation must be verified on the target hardware before this project is
-> considered deployed.
+> **Project status:** firmware 1.0.1 was compiled with ESPHome 2026.7.4,
+> installed on the target ESP32-POE-ISO over Ethernet, and verified through the
+> encrypted Home Assistant API. ZAC93 wiring and Z-Wave operation remain to be
+> verified.
 
 ## Why this design
 
@@ -30,6 +30,12 @@ API.
 
 If the Olimex module says **WROVER** instead of **WROOM**, change the Ethernet
 clock pin in `zwave-poe.yaml` from `GPIO17` to `GPIO0` before compiling.
+
+This configuration intentionally requires ESP32 silicon revision 3.0 and uses
+SRAM1 as additional IRAM. The deployed ESP32-D0WD-V3 was identified as revision
+3.0, and its ESP-IDF 5.5.5 bootloader reported SRAM1 support. Remove those two
+options before building for an older ESP32 or a device whose bootloader has not
+been updated by a recent USB installation.
 
 ## Wiring
 
