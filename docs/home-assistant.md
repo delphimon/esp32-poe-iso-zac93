@@ -7,14 +7,19 @@
 3. Add these keys to the Device Builder `secrets.yaml`:
 
    ```yaml
-   zwave_poe_api_key: "YOUR-32-BYTE-BASE64-KEY"
-   zwave_poe_ota_password: "YOUR-LONG-OTA-PASSWORD"
-   zwave_poe_web_username: "admin"
-   zwave_poe_web_password: "YOUR-LONG-WEB-PASSWORD"
+   zwave_poe__encryption_key: "YOUR-32-BYTE-BASE64-KEY"
+   zwave_poe__ota_password: "YOUR-LONG-OTA-PASSWORD"
+   zwave_poe__web_password: "YOUR-LONG-WEB-PASSWORD"
    ```
 
 4. Validate and compile the configuration.
 5. Install the first image over USB. OTA is available after Ethernet works.
+
+The checked-in configuration requires ESP32 revision 3.0 and enables SRAM1 as
+IRAM. It is safe for the verified ESP32-D0WD-V3 r3.0 target because the device
+was USB-flashed with ESPHome 2026.7.4 and its bootloader explicitly reported
+SRAM1 support. A different or older ESP32 must be checked before reusing the
+same advanced settings.
 
 ## 2. Verify ESPHome before Z-Wave
 

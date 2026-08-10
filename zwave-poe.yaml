@@ -1,7 +1,7 @@
 substitutions:
   device_name: "zwave-poe"
   friendly_name: "Z-Wave PoE"
-  project_version: "1.0.0"
+  project_version: "1.0.1"
 
 esphome:
   name: "${device_name}"
@@ -18,6 +18,17 @@ esp32:
   board: esp32-poe-iso
   framework:
     type: esp-idf
+    advanced:
+      # This deployment was verified on an ESP32-D0WD-V3 revision 3.0.
+      # Requiring r3.0 lets ESP-IDF omit compatibility workarounds for older
+      # silicon and reduces the firmware's IRAM use and binary size.
+      minimum_chip_revision: "3.0"
+
+      # The installed ESP-IDF 5.5.5 bootloader explicitly reports support for
+      # reclaiming SRAM1 as IRAM. This adds 40 KB of IRAM without reducing the
+      # heap and improves flash-cache performance.
+      sram1_as_iram: true
+
     sdkconfig_options:
       # Socket headroom for the API, Z-Wave proxy, web UI, OTA, and mDNS.
       CONFIG_LWIP_MAX_SOCKETS: "16"
@@ -53,11 +64,11 @@ logger:
 api:
   reboot_timeout: 0s
   encryption:
-    key: !secret zwave_poe_api_key
+    key: !secret zwave_poe__encryption_key
 
 ota:
   - platform: esphome
-    password: !secret zwave_poe_ota_password
+    password: !secret zwave_poe__ota_password
 
   - platform: web_server
 
@@ -68,8 +79,8 @@ web_server:
   local: true
   compression: gzip
   auth:
-    username: !secret zwave_poe_web_username
-    password: !secret zwave_poe_web_password
+    username: "admin"
+    password: !secret zwave_poe__web_password
     type: digest
 
   sorting_groups:
