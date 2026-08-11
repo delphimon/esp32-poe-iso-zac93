@@ -23,7 +23,7 @@ API.
 
 - Olimex ESP32-POE-ISO with an ESP32-WROOM module
 - Zooz ZAC93 Hardware 1
-- Four short female jumper wires for initial testing
+- Four short female-to-male 2.54 mm jumper wires for initial testing
 - PoE switch or IEEE 802.3af injector
 - Data-capable USB cable for the first flash
 - Multimeter for the pre-power wiring check
@@ -38,6 +38,14 @@ options before building for an older ESP32 or a device whose bootloader has not
 been updated by a recent USB installation.
 
 ## Wiring
+
+The connector diagrams below use the same physical orientation as the supplied
+photos. See [the complete illustrated wiring guide](docs/wiring.md) before
+applying power.
+
+![ESP32-POE-ISO UEXT1 pinout](docs/images/esp32-poe-iso-uext-pinout.svg)
+
+![ZAC93 Hardware 1 connector pinout](docs/images/zac93-hardware1-pinout.svg)
 
 | Olimex UEXT | ESP32 signal | Direction | ZAC93 physical pin | ZAC93 signal |
 |---:|---|:---:|---:|---|
