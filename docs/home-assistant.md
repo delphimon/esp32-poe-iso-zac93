@@ -48,7 +48,65 @@ native `zwave_proxy`, not a raw TCP stream server.
 Only one Z-Wave JS instance may subscribe to the controller. Stop or disconnect
 any existing controller owner before assigning this proxy.
 
-## 4. Migration caution
+## 4. Choose one Z-Wave JS owner
+
+Use the official **Z-Wave JS** app for this deployment. Enable **Start on boot**
+and **Watchdog** on its app information page. The feature-rich management UI is
+included with the official app; a second Z-Wave JS UI app is unnecessary and
+must not be started against the same controller.
+
+If a retired Z-Wave JS UI app contains data for another controller, download
+its store backup before uninstalling it. Do not import that store into this
+network unless you are intentionally migrating the old controller and have
+verified its security keys and Home ID.
+
+## 5. Backups and keys
+
+Home Assistant's system backup and the controller NVM backup protect different
+parts of the installation. Keep both:
+
+1. In **Settings > Z-Wave**, select **Download** under **Download backup**.
+2. Verify that the downloaded NVM file is non-empty and store a copy outside
+   Home Assistant.
+3. In **Settings > Apps > Z-Wave JS > Configuration**, copy the S0 and S2
+   security keys into a password manager or another encrypted backup.
+4. Keep regular Home Assistant system backups that include the Z-Wave JS app.
+
+Create a new NVM backup after adding or removing devices and before controller
+firmware updates, adapter migrations, or resets. An NVM backup briefly suspends
+radio activity, so do it intentionally rather than on a high-frequency schedule.
+
+## 6. Monitoring
+
+Enable an alert if the ESPHome `API Status` entity is unavailable or off for
+five minutes. A minimal Home Assistant automation is:
+
+```yaml
+alias: Z-Wave PoE unavailable
+description: Notify when the ESPHome Z-Wave proxy has been offline for 5 minutes
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.networking_z_wave_poe_api_status
+    to: "off"
+    for: "00:05:00"
+  - trigger: state
+    entity_id: binary_sensor.networking_z_wave_poe_api_status
+    to: unavailable
+    for: "00:05:00"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Z-Wave controller unavailable
+      message: The Z-Wave PoE proxy has been offline for at least five minutes.
+mode: single
+```
+
+Entity IDs can differ if the device was renamed. Select the ESPHome `API
+Status` entity in the automation editor instead of assuming the example ID.
+The heap diagnostics remain disabled by default; inspect them during a burn-in
+or troubleshooting session rather than adding them to long-term recorder data.
+
+## 7. Migration caution
 
 If the ZAC93 already contains an established Z-Wave network, back up the NVM
 with your existing Z-Wave JS tooling before changing controllers or rebuilding
@@ -58,7 +116,9 @@ NVM backup remains the safest recovery point.
 ## Recovery
 
 - If a new firmware repeatedly fails, use **Restart in Safe Mode** from Home
-  Assistant or the local web interface, then upload the last known-good image.
+  Assistant or the local web interface, then upload the last known-good image
+  with native ESPHome OTA. A USB installation remains the last-resort recovery
+  method.
 - If Ethernet never comes up, confirm WROOM versus WROVER and the corresponding
   `GPIO17` versus `GPIO0` Ethernet clock setting.
 - If Z-Wave is unavailable but Ethernet is healthy, recheck 3.3 V power and the

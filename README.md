@@ -5,10 +5,11 @@ ESP32-POE-ISO and a Zooz ZAC93 800-series/LR GPIO module. ESPHome's native
 `zwave_proxy` carries Z-Wave frames to Z-Wave JS over the encrypted ESPHome
 API.
 
-> **Project status:** firmware 1.0.1 was compiled with ESPHome 2026.7.4,
-> installed on the target ESP32-POE-ISO over Ethernet, and verified through the
-> encrypted Home Assistant API. ZAC93 wiring and Z-Wave operation remain to be
-> verified.
+> **Project status:** firmware 1.1.0 is deployed on the target ESP32-POE-ISO.
+> The four-wire ZAC93 Hardware 1 connection, encrypted ESPHome proxy, and
+> official Home Assistant Z-Wave JS app have been verified together on real
+> hardware. The ZAC93 is running firmware 2.20 / SDK 7.23.2 in USA Long Range
+> mode.
 
 ## Why this design
 
@@ -16,7 +17,8 @@ API.
 - Wired Ethernet for stable Z-Wave proxy latency
 - Four-wire, 3.3 V UEXT-to-ZAC93 connection with no level shifter
 - Encrypted ESPHome API and password-protected OTA
-- Local authenticated management page and safe-mode recovery
+- Local authenticated diagnostics and safe-mode recovery
+- Native password-protected OTA; no browser-based firmware upload endpoint
 - Health diagnostics without high-frequency Home Assistant recorder traffic
 
 ## Hardware
@@ -78,7 +80,7 @@ TX and RX cross. Never connect 5 V. Leave ZAC93 pin 7 disconnected on Hardware
    controller in Z-Wave JS.
 
 See [Home Assistant and Z-Wave JS setup](docs/home-assistant.md) for the full
-sequence and recovery notes.
+sequence, backup policy, validation record, monitoring, and recovery notes.
 
 ## Local validation
 
@@ -95,9 +97,38 @@ esphome compile zwave-poe.yaml
 - Never commit `secrets.yaml`; it is ignored by Git.
 - Keep the device web interface on a trusted, segmented LAN and do not expose
   port 80 to the internet.
-- Prefer native ESPHome OTA. The web upload path exists for local recovery.
+- Firmware uploads use only native ESPHome OTA. The local web page does not
+  accept firmware uploads.
 - Give this device a DHCP reservation instead of embedding a fixed address.
 - Only one Z-Wave JS client may own the proxy at a time.
+
+## Verified deployment
+
+| Component | Verified version or state |
+|---|---|
+| Project firmware | 1.1.0 |
+| ESPHome | 2026.7.4 |
+| ESP-IDF | 5.5.5 |
+| ESP32 | ESP32-D0WD-V3 revision 3.0 |
+| ZAC93 | Hardware 1, firmware 2.20, SDK 7.23.2 |
+| Z-Wave region | USA Long Range |
+| Home Assistant owner | Official Z-Wave JS app |
+
+The deployment-specific API key, passwords, network security keys, Home ID,
+IP address, and MAC address are intentionally not published.
+
+## Maintenance
+
+- Enable **Start on boot** and **Watchdog** for the official Z-Wave JS app.
+- Keep only one active Z-Wave JS server for this controller.
+- Download an NVM backup after adding or removing devices and before controller
+  firmware updates, migrations, or resets. Store it outside Home Assistant.
+- Keep the Z-Wave S0/S2 security keys in a separate secure backup.
+- Reserve the device's DHCP address and alert if the ESPHome API is unavailable
+  for more than five minutes.
+
+See [Home Assistant and Z-Wave JS setup](docs/home-assistant.md) for the exact
+backup and recovery procedure.
 
 ## References
 
