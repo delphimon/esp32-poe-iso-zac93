@@ -1,0 +1,24 @@
+name: ESPHome
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-compile:
+    runs-on: ubuntu-latest
+    container: ghcr.io/esphome/esphome:2026.7.4
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure placeholder secrets
+        run: cp secrets.example.yaml secrets.yaml
+      - name: Validate configuration
+        run: esphome config zwave-poe.yaml
+      - name: Compile firmware
+        run: esphome compile zwave-poe.yaml

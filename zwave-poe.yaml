@@ -1,7 +1,7 @@
 substitutions:
   device_name: "zwave-poe"
   friendly_name: "Z-Wave PoE"
-  project_version: "1.0.1"
+  project_version: "1.1.0"
 
 esphome:
   name: "${device_name}"
@@ -70,9 +70,9 @@ ota:
   - platform: esphome
     password: !secret zwave_poe__ota_password
 
-  - platform: web_server
-
-# Local-only management surface. Do not expose this port to the internet.
+# Local-only diagnostics and recovery controls. Firmware uploads intentionally
+# use only the authenticated native ESPHome OTA protocol.
+# Do not expose this port to the internet.
 web_server:
   port: 80
   version: 3
